@@ -1,0 +1,42 @@
+/* public/css/salas.css */
+body {
+    background-color: #f4f7f6;
+}
+
+/* Estilo de tarjetas coloridas e interactivas estilo App Educativa */
+.sala-card {
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    transition: all 0.3s ease-in-out;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.sala-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15) !important;
+}
+
+.card-header-custom {
+    height: 160px;
+    object-fit: cover;
+    width: 100%;
+}
+
+/* Paleta de colores vivos rotativos para las tarjetas */
+.badge-sala-1 {
+    background: linear-gradient(135deg, #28a745, #20c997);
+}
+
+.badge-sala-2 {
+    background: linear-gradient(135deg, #fd7e14, #e83e8c);
+}
+
+.badge-sala-3 {
+    background: linear-gradient(135deg, #6f42c1, #0d6efd);
+}
+
+.badge-sala-4 {
+    background: linear-gradient(135deg, #ffc107, #fd7e14);
+    color: #fff;
+}

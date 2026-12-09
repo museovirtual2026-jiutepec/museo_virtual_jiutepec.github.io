@@ -1,0 +1,45 @@
+/* public/css/salas-form.css */
+.card-form-custom {
+    background-color: #ffffff;
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.sala-card {
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    transition: all 0.3s ease-in-out;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    background-color: #ffffff;
+}
+
+.sala-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15) !important;
+}
+
+.card-header-custom {
+    height: 160px;
+    object-fit: cover;
+    width: 100%;
+}
+
+/* Paleta de colores vivos institucionales */
+.badge-sala-1 {
+    background: linear-gradient(135deg, #128BFC, #0b2545);
+}
+
+.badge-sala-2 {
+    background: linear-gradient(135deg, #fd7e14, #e83e8c);
+}
+
+.badge-sala-3 {
+    background: linear-gradient(135deg, #6f42c1, #128BFC);
+}
+
+.badge-sala-4 {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    color: #fff;
+}

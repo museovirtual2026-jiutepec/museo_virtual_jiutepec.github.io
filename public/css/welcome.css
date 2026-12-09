@@ -1,0 +1,96 @@
+/* public/css/welcome.css */
+:root {
+    --color-azul: #128BFC;
+    --color-naranja: #fd7e14;
+    --color-morado: #6f42c1;
+    --color-verde: #28a745;
+    --color-rosa: #e83e8c;
+}
+
+body {
+    background-color: #f7f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #333;
+}
+
+/* Navbar superior moderna */
+.navbar-custom {
+    background: linear-gradient(135deg, #0b2545, #134074);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Sección Hero Principal con los colores institucionales */
+.hero-section {
+    background: linear-gradient(135deg, #0b2545 0%, var(--color-azul) 50%, var(--color-morado) 100%);
+    color: #ffffff;
+    border-radius: 25px;
+    padding: 60px 40px;
+    margin-bottom: 40px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Tarjetas de características y secciones con bordes coloridos */
+.feature-card {
+    border: none;
+    border-radius: 20px;
+    transition: all 0.3s ease-in-out;
+    background: #ffffff;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    position: relative;
+}
+
+.feature-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Bordes decorativos superiores con los colores solicitados */
+.border-top-azul {
+    border-top: 5px solid var(--color-azul);
+}
+
+.border-top-naranja {
+    border-top: 5px solid var(--color-naranja);
+}
+
+.border-top-morado {
+    border-top: 5px solid var(--color-morado);
+}
+
+.border-top-verde {
+    border-top: 5px solid var(--color-verde);
+}
+
+.border-top-rosa {
+    border-top: 5px solid var(--color-rosa);
+}
+
+.card-img-custom {
+    height: 180px;
+    object-fit: cover;
+    width: 100%;
+}
+
+/* Insignias de colores vivos */
+.badge-azul {
+    background-color: var(--color-azul);
+}
+
+.badge-naranja {
+    background-color: var(--color-naranja);
+}
+
+.badge-morado {
+    background-color: var(--color-morado);
+}
+
+.badge-verde {
+    background-color: var(--color-verde);
+}
+
+.badge-rosa {
+    background-color: var(--color-rosa);
+}
