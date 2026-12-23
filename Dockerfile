@@ -1,3 +1,16 @@
+# Etapa 1: Compilar assets de frontend (Vite)
+FROM node:20-alpine AS assets
+
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY resources/ ./resources/
+COPY vite.config.* ./
+RUN npm run build
+
+# Etapa 2: Aplicación Laravel en Apache + PHP 8.2
 FROM php:8.2-apache
 
 # Dependencias del sistema y extensiones necesarias para Laravel, MySQL, imágenes y Excel/PDF
@@ -28,11 +41,14 @@ WORKDIR /var/www/html
 # Copiar el proyecto
 COPY . .
 
+# Copiar el build compilado de Vite desde la etapa de Node
+COPY --from=assets /app/public/build ./public/build
+
 # Instalar dependencias de producción
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Permisos para almacenamiento y caché de Laravel
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public/build \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 # Apuntar Apache a la carpeta public/ de Laravel
