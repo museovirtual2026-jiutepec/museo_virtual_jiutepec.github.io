@@ -9,8 +9,7 @@ return new class extends Migration {
     {
         Schema::create('preguntas_trivia', function (Blueprint $table) {
             $table->id('idPregunta');
-            $table->integer('idSala');
-            $table->text('pregunta');
+            $table->unsignedInteger('idSala');            $table->text('pregunta');
             $table->string('opcion_a');
             $table->string('opcion_b');
             $table->string('opcion_c');
