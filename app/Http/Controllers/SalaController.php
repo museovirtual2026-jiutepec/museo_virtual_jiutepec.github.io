@@ -3,18 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sala;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use App\Models\Imagen;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class SalaController extends Controller
 {
     // Mostrar pantalla dividida (Formulario izq / Tabla der)
     public function index()
     {
-        $salas = Sala::all();
-        $imagenesAcervo = Imagen::all(); 
+        $salas = Sala::with('imagenes')->get();
+        $imagenesAcervo = Imagen::all();
         return view('salas.index', compact('salas', 'imagenesAcervo'));
     }
 
@@ -24,18 +26,21 @@ class SalaController extends Controller
         $request->validate([
             'Nombre' => 'required|string|max:45',
             'Descripción' => 'nullable|string',
-            'Portada' => 'nullable|string', // 📌 Cambiado a string porque viene del selector del acervo
+            'Portada' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
-        // Creamos la sala guardando la ruta seleccionada (o null si no eligió ninguna)
+        $portadaPath = null;
+        if ($request->hasFile('Portada')) {
+            $portadaPath = $request->file('Portada')->store('portadas_salas', 'public');
+        }
+
         $sala = Sala::create([
             'Nombre' => $request->Nombre,
             'Descripción' => $request->Descripción,
-            'Portada' => $request->input('Portada'), // 📌 Recibe directamente la ruta del acervo
-            'CodigoQR' => '' 
+            'Portada' => $portadaPath,
+            'CodigoQR' => '',
         ]);
 
-        // Generar la URL pública del código QR
         $urlPublica = url("/museo/sala/{$sala->idSala}");
         $sala->update(['CodigoQR' => $urlPublica]);
 
@@ -45,7 +50,8 @@ class SalaController extends Controller
     // Cargar datos para edición
     public function edit(Sala $sala)
     {
-        $salas = Sala::all();
+        $sala->load('imagenes');
+        $salas = Sala::with('imagenes')->get();
         $imagenesAcervo = Imagen::all();
         return view('salas.index', compact('sala', 'salas', 'imagenesAcervo'));
     }
@@ -56,7 +62,7 @@ class SalaController extends Controller
         $request->validate([
             'Nombre' => 'required|string|max:45',
             'Descripción' => 'nullable|string',
-            'Portada' => 'nullable|string', 
+            'Portada' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
         $datosActualizar = [
@@ -64,10 +70,12 @@ class SalaController extends Controller
             'Descripción' => $request->Descripción,
         ];
 
-        // Si el usuario seleccionó una imagen del acervo en el menú desplegable
-        if ($request->filled('Portada')) {
-            $datosActualizar['Portada'] = $request->input('Portada');
-        } 
+        if ($request->hasFile('Portada')) {
+            if ($sala->Portada && Storage::disk('public')->exists($sala->Portada)) {
+                Storage::disk('public')->delete($sala->Portada);
+            }
+            $datosActualizar['Portada'] = $request->file('Portada')->store('portadas_salas', 'public');
+        }
 
         $sala->update($datosActualizar);
 
@@ -78,7 +86,6 @@ class SalaController extends Controller
     public function destroy(Sala $sala)
     {
         // Restricción relacional solicitada por el comité: Validar que la sala no contenga imágenes asociadas
-        // Asumiendo que tu modelo Sala tiene la relación 'imagenes'
         if ($sala->imagenes()->count() > 0) {
             return redirect()->route('salas.index')->with('error', 'Restricción relacional: No se puede eliminar la sala porque contiene imágenes activas asociadas. Elimine las imágenes primero.');
         }
@@ -93,41 +100,125 @@ class SalaController extends Controller
         return redirect()->route('salas.index')->with('success', 'Sala eliminada y deshabilitada correctamente.');
     }
 
+    // Subir nueva imagen directamente desde la gestión de la sala
+    public function storeImagen(Request $request, Sala $sala)
+    {
+        $request->validate([
+            'titulo' => 'required|string|max:45',
+            'descripcion' => 'nullable|string',
+            'archivo' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'estatus' => 'nullable|in:Borrador,Publicado',
+        ]);
+
+        $file = $request->file('archivo');
+        $nombreHash = Str::uuid() . '.' . $file->getClientOriginalExtension();
+        $pesoMb = round($file->getSize() / (1024 * 1024), 2);
+        $infoImagen = @getimagesize($file->getRealPath());
+        $dimensiones = $infoImagen ? "{$infoImagen[0]}x{$infoImagen[1]} px" : null;
+        $rutaPath = $file->storeAs('acervo', $nombreHash, 'public');
+
+        Imagen::create([
+            'nombre' => $nombreHash,
+            'titulo' => $request->titulo,
+            'descripcion' => $request->descripcion,
+            'ruta' => $rutaPath,
+            'peso_mb' => $pesoMb,
+            'dimensiones' => $dimensiones,
+            'estatus' => $request->estatus ?? 'Publicado',
+            'idSala' => $sala->idSala,
+            'idUsuario' => Auth::id() ?? 1,
+        ]);
+
+        return redirect()->route('salas.index')->with('success', 'Imagen agregada a la sala.');
+    }
+
+    // Actualizar metadatos y/o reemplazar archivo de una imagen de la sala
+    public function updateImagen(Request $request, Sala $sala, Imagen $imagen)
+    {
+        abort_if((int) $imagen->idSala !== (int) $sala->idSala, 404);
+
+        $request->validate([
+            'titulo' => 'required|string|max:45',
+            'descripcion' => 'nullable|string',
+            'archivo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'estatus' => 'nullable|in:Borrador,Publicado',
+        ]);
+
+        $datos = [
+            'titulo' => $request->titulo,
+            'descripcion' => $request->descripcion,
+            'estatus' => $request->estatus ?? $imagen->estatus,
+        ];
+
+        if ($request->hasFile('archivo')) {
+            if ($imagen->ruta && Storage::disk('public')->exists($imagen->ruta)) {
+                Storage::disk('public')->delete($imagen->ruta);
+            }
+
+            $file = $request->file('archivo');
+            $nombreHash = Str::uuid() . '.' . $file->getClientOriginalExtension();
+            $pesoMb = round($file->getSize() / (1024 * 1024), 2);
+            $infoImagen = @getimagesize($file->getRealPath());
+
+            $datos['nombre'] = $nombreHash;
+            $datos['ruta'] = $file->storeAs('acervo', $nombreHash, 'public');
+            $datos['peso_mb'] = $pesoMb;
+            $datos['dimensiones'] = $infoImagen ? "{$infoImagen[0]}x{$infoImagen[1]} px" : $imagen->dimensiones;
+
+            if ($sala->Portada === $imagen->ruta) {
+                $sala->update(['Portada' => $datos['ruta']]);
+            }
+        }
+
+        $imagen->update($datos);
+
+        return redirect()->route('salas.index')->with('success', 'Imagen de la sala actualizada.');
+    }
+
+    // Eliminar una imagen de la sala y su archivo en storage
+    public function destroyImagen(Sala $sala, Imagen $imagen)
+    {
+        abort_if((int) $imagen->idSala !== (int) $sala->idSala, 404);
+
+        if ($sala->Portada === $imagen->ruta) {
+            $sala->update(['Portada' => null]);
+        }
+
+        if ($imagen->ruta && Storage::disk('public')->exists($imagen->ruta)) {
+            Storage::disk('public')->delete($imagen->ruta);
+        }
+
+        $imagen->delete();
+
+        return redirect()->route('salas.index')->with('success', 'Imagen eliminada de la sala.');
+    }
+
     public function juega($id)
     {
         $sala = Sala::findOrFail($id);
 
-        // Obtener las preguntas y los identificadores
-        // reales de cada opción.
         $preguntas = DB::table('preguntas_trivia as p')
-
             ->leftJoin('opciones_trivia as oa', function ($join) {
                 $join->on('oa.idPregunta', '=', 'p.idPregunta')
                     ->on('oa.Texto_opcion', '=', 'p.opcion_a');
             })
-
             ->leftJoin('opciones_trivia as ob', function ($join) {
                 $join->on('ob.idPregunta', '=', 'p.idPregunta')
                     ->on('ob.Texto_opcion', '=', 'p.opcion_b');
             })
-
             ->leftJoin('opciones_trivia as oc', function ($join) {
                 $join->on('oc.idPregunta', '=', 'p.idPregunta')
                     ->on('oc.Texto_opcion', '=', 'p.opcion_c');
             })
-
             ->leftJoin('opciones_trivia as od', function ($join) {
                 $join->on('od.idPregunta', '=', 'p.idPregunta')
                     ->on('od.Texto_opcion', '=', 'p.opcion_d');
             })
-
             ->leftJoin('opciones_trivia as onr', function ($join) {
                 $join->on('onr.idPregunta', '=', 'p.idPregunta')
                     ->where('onr.Texto_opcion', '=', 'Sin respuesta');
             })
-
             ->where('p.idSala', $id)
-
             ->select(
                 'p.*',
                 'oa.idOpciones_trivia as id_opcion_a',
@@ -136,7 +227,6 @@ class SalaController extends Controller
                 'od.idOpciones_trivia as id_opcion_d',
                 'onr.idOpciones_trivia as id_opcion_sin_respuesta'
             )
-
             ->get();
 
         return view('trivias.juega', compact('sala', 'preguntas'));
@@ -146,7 +236,7 @@ class SalaController extends Controller
     public function publica($id)
     {
         $sala = Sala::findOrFail($id);
-        
+
         // 1. Registrar la entrada a la sala para los reportes
         DB::table('metricas_visitas')->insert([
             'idSala' => $id,
@@ -156,7 +246,7 @@ class SalaController extends Controller
 
         // 2. Consultar las preguntas de la trivia asociadas a esta sala
         $preguntas = \App\Models\PreguntaTrivia::where('idSala', $id)->get();
-        $imagenesAcervo = $sala->imagenes; 
+        $imagenesAcervo = $sala->imagenes;
 
         // 3. Enviar todas las variables necesarias a la vista
         return view('salas.publica', compact('sala', 'imagenesAcervo', 'preguntas'));
@@ -177,7 +267,6 @@ class SalaController extends Controller
             // 2. Insertar cada respuesta en respuesta_trivia
             $respuestas = $request->input('respuestas', []);
             foreach ($respuestas as $resp) {
-                // Buscamos el idOpciones_trivia real si existe en BD, si no lo dejamos null
                 $opcionId = DB::table('opciones_trivia')
                     ->where('idPregunta', $resp['idPregunta'])
                     ->value('idOpciones_trivia');
@@ -185,7 +274,7 @@ class SalaController extends Controller
                 DB::table('respuesta_trivia')->insert([
                     'idIntento' => $idIntento,
                     'idPregunta' => $resp['idPregunta'],
-                    'idOpciones_trivia' => $opcionId, // null si no existe, evita error de FK
+                    'idOpciones_trivia' => $opcionId,
                     'es_correcta' => isset($resp['es_correcta']) ? (int) $resp['es_correcta'] : 0,
                 ]);
             }
@@ -218,5 +307,4 @@ class SalaController extends Controller
             return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
         }
     }
-
 }

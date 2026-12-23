@@ -40,6 +40,8 @@
                     <div class="d-flex flex-column flex-lg-row gap-3 text-start text-lg-center">
                         <a href="#historia" class="text-white text-decoration-none small fw-semibold py-1">Acerca de Jiutepec</a>
                         <a href="#salas" class="text-white text-decoration-none small fw-semibold py-1">Salas y Audioguías</a>
+                        <a href="#audioteca" class="text-white text-decoration-none small fw-semibold py-1">Audioteca</a>
+                        <a href="#referencias" class="text-white text-decoration-none small fw-semibold py-1">Referencias</a>
                     </div>
 
                     <hr class="d-lg-none text-white-50 m-0">
@@ -170,6 +172,173 @@
                     </div>
                 </div>
                 @endforelse
+            </div>
+        </div>
+
+        <!-- SECCIÓN: AUDIOTECA PÚBLICA INTERCALADA -->
+        <div id="audioteca" class="mb-5">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <!-- Encabezado colapsable (se abre/cierra al hacer clic) -->
+                <div class="p-4 d-flex flex-wrap justify-content-between align-items-center gap-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-headphones text-primary fs-3"></i>
+                        <div>
+                            <h3 class="fw-bold text-dark m-0">Audioteca del Museo</h3>
+                            <small class="text-muted">Canciones de YouTube y grabaciones históricas intercaladas con su reseña.</small>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#panelAudioteca"
+                            aria-expanded="true"
+                            aria-controls="panelAudioteca">
+                        <i class="fa-solid fa-chevron-down me-1"></i> Abrir / Ocultar Audioteca
+                    </button>
+                </div>
+
+                <!-- Contenido expandible -->
+                <div class="collapse show" id="panelAudioteca">
+                    <div class="p-4 p-md-5 d-flex flex-column gap-4">
+                        @forelse($audios ?? [] as $index => $audio)
+                            @php $esInversa = $index % 2 === 1; @endphp
+
+                            <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-light bg-opacity-50">
+                                <div class="row g-4 align-items-center">
+                                    <!-- Columna del Reproductor (izquierda en pares, derecha en impares en escritorio) -->
+                                    <div class="col-lg-6 {{ $esInversa ? 'order-lg-2' : 'order-lg-1' }}">
+                                        @if($audio->tipo_fuente === 'youtube' && $audio->youtube_id)
+                                            <div class="ratio ratio-16x9 rounded-4 overflow-hidden shadow-sm bg-dark">
+                                                <iframe src="https://www.youtube.com/embed/{{ $audio->youtube_id }}"
+                                                        title="{{ $audio->titulo }}"
+                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                        allowfullscreen></iframe>
+                                            </div>
+                                        @elseif($audio->tipo_fuente === 'archivo' && $audio->archivo_ruta)
+                                            <div class="p-4 rounded-4 bg-white border shadow-sm">
+                                                <div class="d-flex align-items-center gap-3 mb-3">
+                                                    <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3">
+                                                        <i class="fa-solid fa-file-audio fa-2x"></i>
+                                                    </div>
+                                                    <div>
+                                                        <div class="small text-muted fw-semibold">Grabación de audio</div>
+                                                        <div class="fw-bold text-dark">{{ $audio->titulo }}</div>
+                                                    </div>
+                                                </div>
+                                                <audio controls class="w-100">
+                                                    <source src="{{ asset('storage/' . $audio->archivo_ruta) }}">
+                                                    Tu navegador no soporta audio HTML5.
+                                                </audio>
+                                            </div>
+                                        @else
+                                            <div class="p-4 rounded-4 bg-white border text-center text-muted small">
+                                                Audio no disponible por el momento.
+                                            </div>
+                                        @endif
+                                    </div>
+
+                                    <!-- Columna de Descripción (derecha en pares, izquierda en impares en escritorio) -->
+                                    <div class="col-lg-6 {{ $esInversa ? 'order-lg-1' : 'order-lg-2' }}">
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                            <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                                {{ $audio->sala->Nombre ?? 'General' }}
+                                            </span>
+
+                                            @if($audio->tipo_fuente === 'youtube')
+                                                <span class="badge bg-danger rounded-pill px-3 py-2">
+                                                    <i class="fa-brands fa-youtube me-1"></i> YouTube
+                                                </span>
+                                            @else
+                                                <span class="badge bg-primary rounded-pill px-3 py-2">
+                                                    <i class="fa-solid fa-microphone-lines me-1"></i> Grabación
+                                                </span>
+                                            @endif
+                                        </div>
+
+                                        <h4 class="fw-bold text-dark mb-2">{{ $audio->titulo }}</h4>
+
+                                        <p class="text-secondary lh-base mb-0">
+                                            {{ $audio->descripcion ?: 'Sin descripción registrada para este audio.' }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-center py-4">
+                                <i class="fa-solid fa-headphones text-muted fs-2 mb-2"></i>
+                                <p class="text-muted mb-0">Próximamente se publicarán canciones y grabaciones en la audioteca.</p>
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN: REFERENCIAS DOCUMENTALES (DESPLEGABLE) -->
+        <div id="referencias" class="mb-5">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <div class="p-4 d-flex flex-wrap justify-content-between align-items-center gap-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-book-bookmark text-primary fs-3"></i>
+                        <div>
+                            <h3 class="fw-bold text-dark m-0">Referencias y Fuentes</h3>
+                            <small class="text-muted">Consulta de dónde se obtuvo la información histórica y cultural del museo.</small>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-outline-primary rounded-pill px-4 fw-semibold shadow-sm"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#panelReferencias"
+                            aria-expanded="false"
+                            aria-controls="panelReferencias">
+                        <i class="fa-solid fa-chevron-down me-1"></i> Abrir / Ocultar Referencias
+                    </button>
+                </div>
+
+                <div class="collapse" id="panelReferencias">
+                    <div class="p-4 p-md-5">
+                        <div class="row g-3">
+                            @forelse($referencias ?? [] as $ref)
+                                <div class="col-md-6">
+                                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-light bg-opacity-50">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                            <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                                {{ $ref->sala->Nombre ?? 'General' }}
+                                            </span>
+                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 text-capitalize">
+                                                {{ str_replace('_', ' ', $ref->tipo_fuente) }}
+                                            </span>
+                                        </div>
+
+                                        <h5 class="fw-bold text-dark mb-1">{{ $ref->titulo }}</h5>
+                                        <div class="small text-muted mb-2">
+                                            {{ $ref->autor_institucion ?: 'Autor o institución no especificada' }}
+                                            @if($ref->anio) · {{ $ref->anio }} @endif
+                                        </div>
+
+                                        @if($ref->descripcion)
+                                            <p class="text-secondary small mb-3">{{ $ref->descripcion }}</p>
+                                        @endif
+
+                                        @if($ref->url_referencia)
+                                            <div class="mt-auto">
+                                                <a href="{{ $ref->url_referencia }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Ver fuente externa
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="col-12 text-center py-3">
+                                    <p class="text-muted mb-0">Próximamente se publicarán las referencias documentales.</p>
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 

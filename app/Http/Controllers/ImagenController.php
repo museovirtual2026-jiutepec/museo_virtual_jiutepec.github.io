@@ -24,6 +24,7 @@ class ImagenController extends Controller
     {
         $request->validate([
             'titulo' => 'required|string|max:45',
+            'descripcion' => 'nullable|string',
             'archivo' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
             'idSala' => 'required|exists:sala,idSala',
         ], [
@@ -45,6 +46,7 @@ class ImagenController extends Controller
         Imagen::create([
             'nombre' => $nombreHash,
             'titulo' => $request->titulo,
+            'descripcion' => $request->descripcion,
             'ruta' => $rutaPath,
             'peso_mb' => $pesoMb,
             'dimensiones' => $dimensiones,
@@ -70,6 +72,7 @@ class ImagenController extends Controller
     {
        $request->validate([
             'titulo' => 'required|string|max:45',
+            'descripcion' => 'nullable|string',
             'idSala' => 'required|exists:sala,idSala',
             'archivo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ], [
@@ -78,6 +81,7 @@ class ImagenController extends Controller
 
         $datosActualizar = [
             'titulo' => $request->titulo,
+            'descripcion' => $request->descripcion,
             'idSala' => $request->idSala,
         ];
 

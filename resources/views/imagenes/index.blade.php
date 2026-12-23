@@ -83,6 +83,12 @@
                                 </div>
 
                                 <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Descripción de la Imagen (Opcional)</label>
+                                    <textarea name="descripcion" class="form-control" rows="3"
+                                            placeholder="Historia, autor o contexto de esta fotografía...">{{ $imagen->descripcion ?? old('descripcion') }}</textarea>
+                                </div>
+
+                                <div class="mb-3">
                                     <label class="form-label">Asignación de Sala (Exposición)</label>
                                     <select name="idSala" class="form-select" required>
                                         <option value="">Seleccione una sala...</option>

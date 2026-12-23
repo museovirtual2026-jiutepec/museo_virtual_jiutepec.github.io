@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\SalaController;
@@ -12,10 +13,16 @@ use App\Http\Controllers\ReporteTriviaController;
 use App\Http\Controllers\ReporteAudioguiaController;
 use App\Http\Controllers\RespaldoController;
 use App\Http\Controllers\TriviaAdminController;
+use App\Http\Controllers\AudiotecaController;
+use App\Models\Audioteca;
+use App\Http\Controllers\ReferenciaController;
+use App\Models\Referencia;
 
 Route::get('/', function () {
     $salas = Sala::all();
-    return view('welcome', compact('salas'));
+    $audios = Audioteca::with('sala')->orderBy('idAudio', 'desc')->get();
+    $referencias = Referencia::with('sala')->orderBy('idReferencia', 'desc')->get();
+    return view('welcome', compact('salas', 'audios', 'referencias'));
 });
 
 // --- RUTAS PÚBLICAS (Login y Recuperación) ---
@@ -56,6 +63,11 @@ Route::middleware(['auth', 'check.inactivity'])->group(function () {
     // 🔵 2. ACCESIBLES PARA ADMINISTRADOR (1) Y PERSONAL INTERNO (2)
     Route::middleware(['role:Administrador,Personal_Interno'])->group(function () {
         Route::resource('salas', SalaController::class);
+
+        // Rutas para gestionar las imágenes directamente dentro de Salas
+        Route::post('salas/{sala}/imagenes', [SalaController::class, 'storeImagen'])->name('salas.imagenes.store');
+        Route::put('salas/{sala}/imagenes/{imagen}', [SalaController::class, 'updateImagen'])->name('salas.imagenes.update');
+        Route::delete('salas/{sala}/imagenes/{imagen}', [SalaController::class, 'destroyImagen'])->name('salas.imagenes.destroy');
         
         Route::resource('imagenes', ImagenController::class)->parameters([
             'imagenes' => 'imagen'
@@ -67,6 +79,14 @@ Route::middleware(['auth', 'check.inactivity'])->group(function () {
 
         Route::resource('admin/trivias', TriviaAdminController::class)->parameters([
             'trivias' => 'trivia'
+        ]);
+
+        Route::resource('audioteca', AudiotecaController::class)->parameters([
+            'audioteca' => 'audioteca'
+        ]);
+
+        Route::resource('referencias', ReferenciaController::class)->parameters([
+            'referencias' => 'referencia'
         ]);
     });
 
@@ -81,8 +101,8 @@ Route::middleware(['auth', 'check.inactivity'])->group(function () {
         Route::get('/reportes/trivias/excel', [ReporteTriviaController::class, 'exportarExcel'])->name('reportes.trivias.excel');
 
         Route::get('/reportes/audioguias', [ReporteAudioguiaController::class, 'index'])->name('reportes.audioguias.index');
-    Route::get('/reportes/audioguias/pdf', [ReporteAudioguiaController::class, 'exportarPdf'])->name('reportes.audioguias.pdf');
-    Route::get('/reportes/audioguias/excel', [ReporteAudioguiaController::class, 'exportarExcel'])->name('reportes.audioguias.excel');
+        Route::get('/reportes/audioguias/pdf', [ReporteAudioguiaController::class, 'exportarPdf'])->name('reportes.audioguias.pdf');
+        Route::get('/reportes/audioguias/excel', [ReporteAudioguiaController::class, 'exportarExcel'])->name('reportes.audioguias.excel');
     });
 
 });

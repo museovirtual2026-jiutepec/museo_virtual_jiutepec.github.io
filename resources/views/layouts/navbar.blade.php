@@ -71,15 +71,16 @@
 
         {{-- 🟢 ACCESIBLE PARA ADMINISTRADOR (1) Y PERSONAL INTERNO (2) --}}
         @if($rol == 1 || $rol == 2)
-            <a href="{{ route('imagenes.index') }}" class="list-group-item list-group-item-action border-0 rounded-3 mb-2 py-2 px-3 {{ request()->routeIs('imagenes.*') ? 'bg-primary text-white fw-semibold shadow-sm' : 'text-dark' }}">
-                <i class="fa-solid fa-image me-2"></i> Acervo / Imágenes
-            </a>
-        @endif
-
-        {{-- 🟢 ACCESIBLE PARA ADMINISTRADOR (1) Y PERSONAL INTERNO (2) --}}
-        @if($rol == 1 || $rol == 2)
             <a href="{{ route('recursos.index') }}" class="list-group-item list-group-item-action border-0 rounded-3 mb-2 py-2 px-3 {{ request()->routeIs('recursos.*') ? 'bg-primary text-white fw-semibold shadow-sm' : 'text-dark' }}">
                 <i class="fa-solid fa-shapes me-2"></i> Recursos Educativos
+            </a>
+
+            <a href="{{ route('audioteca.index') }}" class="list-group-item list-group-item-action border-0 rounded-3 mb-2 py-2 px-3 {{ request()->routeIs('audioteca.*') ? 'bg-primary text-white fw-semibold shadow-sm' : 'text-dark' }}">
+                <i class="fa-solid fa-headphones me-2"></i> Audioteca
+            </a>
+
+            <a href="{{ route('referencias.index') }}" class="list-group-item list-group-item-action border-0 rounded-3 mb-2 py-2 px-3 {{ request()->routeIs('referencias.*') ? 'bg-primary text-white fw-semibold shadow-sm' : 'text-dark' }}">
+                <i class="fa-solid fa-book-bookmark me-2"></i> Referencias
             </a>
         @endif
 

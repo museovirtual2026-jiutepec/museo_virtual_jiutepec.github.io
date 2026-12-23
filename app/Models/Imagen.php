@@ -13,12 +13,13 @@ class Imagen extends Model
     protected $fillable = [
         'nombre',
         'titulo',
+        'descripcion', 
         'ruta',
         'peso_mb',
         'dimensiones',
         'estatus',
         'idSala',
-        'idUsuario'
+        'idUsuario',
     ];
 
     // Relación con la sala virtual

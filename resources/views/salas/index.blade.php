@@ -35,7 +35,6 @@
                             <h2><i class="fa-solid fa-door-open text-primary"></i> Módulo de Gestión de Salas y Códigos QR</h2>
                             <p class="text-muted small mb-0">Panel administrativo con control de accesos institucionales.</p>
                         </div>
-                        
                     </div>
                 </div>
 
@@ -71,6 +70,16 @@
                     </script>
                 @endif
 
+                @if($errors->any())
+                    <div class="alert alert-danger shadow-sm small">
+                        <ul class="mb-0 ps-3">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <div class="row g-4">
                     <!-- SECCIÓN IZQUIERDA: Formulario de captura con CSS separado -->
                     <div class="col-md-4">
@@ -97,27 +106,21 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small fw-semibold">Imagen de Portada (Seleccionar del Acervo)</label>
-                                    <!-- Quitamos el 'required' de aquí para que pueda ser nulo o conservarse -->
-                                    <select name="Portada" class="form-select">
-                                        <option value="">-- Dejar la actual o elegir nueva --</option>
-                                        @foreach($imagenesAcervo ?? [] as $img)
-                                            <option value="{{ $img->ruta }}" {{ (isset($sala) && $sala->Portada == $img->ruta) ? 'selected' : '' }}>
-                                                {{ $img->titulo }} ({{ $img->nombre }})
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <small class="text-muted">Si no seleccionas ninguna, se conservará la portada que ya tenía asignada.</small>
+                                    <label class="form-label small fw-semibold">Imagen de Portada (Subir desde el dispositivo)</label>
+                                    <input type="file" name="Portada" class="form-control" accept="image/jpeg,image/png,image/jpg,image/webp">
+                                    <small class="text-muted">
+                                        {{ isset($sala) ? 'Deja este campo vacío para conservar la portada actual.' : 'Opcional. Formatos JPG, PNG o WEBP (máx. 5 MB).' }}
+                                    </small>
                                 </div>
 
                                 @if(isset($sala) && $sala->Portada)
                                     <div class="mt-2 text-center bg-light p-2 rounded border">
-                                        <small class="text-muted d-block mb-1">Portada seleccionada actualmente:</small>
+                                        <small class="text-muted d-block mb-1">Portada actual:</small>
                                         <img src="{{ asset('storage/' . $sala->Portada) }}" width="120" class="rounded border shadow-sm">
                                     </div>
                                 @endif
 
-                                <button type="submit" class="btn {{ isset($sala) ? 'btn-warning text-dark' : 'btn-success' }} w-100 rounded-pill py-2 fw-semibold shadow-sm">
+                                <button type="submit" class="btn {{ isset($sala) ? 'btn-warning text-dark' : 'btn-success' }} w-100 rounded-pill py-2 fw-semibold shadow-sm mt-2">
                                     <i class="fa-solid fa-floppy-disk"></i> {{ isset($sala) ? 'Actualizar Sala' : 'Guardar y Generar QR' }}
                                 </button>
                                 
@@ -128,7 +131,6 @@
                         </div>
                     </div>
 
-                    <!-- SECCIÓN DERECHA: Catálogo interactivo de salas -->
                     <!-- SECCIÓN DERECHA: Catálogo interactivo de salas -->
                     <div class="col-md-8">
                         <div class="card border-0 bg-transparent p-0">
@@ -158,7 +160,7 @@
                                                 <div>
                                                     <span class="d-block fw-semibold small text-dark mb-1"><i class="fa-solid fa-qrcode text-primary"></i> Código QR</span>
                                                     @if($s->CodigoQR)
-                                                        
+                                                        <small class="text-muted d-block">Listo para imprimir</small>
                                                     @else
                                                         <span class="small text-muted">Pendiente</span>
                                                     @endif
@@ -181,8 +183,16 @@
                                                 </div>
                                             </div>
 
+                                            <!-- Botón de Galería / Imágenes de la Sala -->
+                                            <button type="button"
+                                                    class="btn btn-outline-primary rounded-pill fw-semibold btn-sm mt-3 shadow-sm"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalGaleriaSala{{ $s->idSala }}">
+                                                <i class="fa-solid fa-images me-1"></i> Imágenes ({{ $s->imagenes->count() }})
+                                            </button>
+
                                             <!-- Botones de Acción -->
-                                            <div class="d-flex gap-2 mt-4 pt-2 border-top">
+                                            <div class="d-flex gap-2 mt-3 pt-2 border-top">
                                                 <a href="{{ route('salas.edit', $s->idSala) }}" class="btn btn-warning text-dark flex-grow-1 rounded-pill fw-semibold btn-sm shadow-sm">
                                                     <i class="fa-solid fa-pen-to-square"></i> Editar
                                                 </a>
@@ -195,6 +205,98 @@
                                                 </form>
                                             </div>
 
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- MODAL DE GALERÍA / IMÁGENES DE LA SALA -->
+                                <div class="modal fade" id="modalGaleriaSala{{ $s->idSala }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                        <div class="modal-content rounded-4 border-0 shadow">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title fw-bold">
+                                                    <i class="fa-solid fa-images text-primary me-1"></i> Imágenes de {{ $s->Nombre }}
+                                                </h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <!-- Subir nueva imagen a la sala -->
+                                                <form action="{{ route('salas.imagenes.store', $s->idSala) }}" method="POST" enctype="multipart/form-data" class="border rounded-3 p-3 mb-4 bg-light">
+                                                    @csrf
+                                                    <h6 class="fw-bold text-dark mb-2">Subir nueva imagen</h6>
+                                                    <div class="row g-2">
+                                                        <div class="col-md-6">
+                                                            <input type="text" name="titulo" class="form-control form-control-sm" placeholder="Título (máx. 45)" maxlength="45" required>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <input type="file" name="archivo" class="form-control form-control-sm" accept="image/jpeg,image/png,image/jpg,image/webp" required>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Descripción para el carrusel">
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <select name="estatus" class="form-select form-select-sm">
+                                                                <option value="Publicado" selected>Publicado</option>
+                                                                <option value="Borrador">Borrador</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
+                                                                <i class="fa-solid fa-upload me-1"></i> Subir
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+
+                                                <!-- Editar o eliminar imágenes existentes -->
+                                                @forelse($s->imagenes as $img)
+                                                    <div class="border rounded-3 p-3 mb-3 bg-white">
+                                                        <div class="row g-3 align-items-center">
+                                                            <div class="col-md-3 text-center">
+                                                                <img src="{{ asset('storage/' . $img->ruta) }}" class="img-fluid rounded border" alt="{{ $img->titulo }}">
+                                                                <small class="text-muted d-block mt-1">{{ $img->dimensiones ?? '' }}</small>
+                                                            </div>
+                                                            <div class="col-md-9">
+                                                                <form action="{{ route('salas.imagenes.update', [$s->idSala, $img->idImagen]) }}" method="POST" enctype="multipart/form-data">
+                                                                    @csrf
+                                                                    @method('PUT')
+                                                                    <div class="row g-2">
+                                                                        <div class="col-md-5">
+                                                                            <input type="text" name="titulo" class="form-control form-control-sm" value="{{ $img->titulo }}" maxlength="45" required>
+                                                                        </div>
+                                                                        <div class="col-md-3">
+                                                                            <select name="estatus" class="form-select form-select-sm">
+                                                                                <option value="Publicado" {{ $img->estatus === 'Publicado' ? 'selected' : '' }}>Publicado</option>
+                                                                                <option value="Borrador" {{ $img->estatus === 'Borrador' ? 'selected' : '' }}>Borrador</option>
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <input type="file" name="archivo" class="form-control form-control-sm" accept="image/jpeg,image/png,image/jpg,image/webp">
+                                                                        </div>
+                                                                        <div class="col-12">
+                                                                            <textarea name="descripcion" class="form-control form-control-sm" rows="2" placeholder="Descripción para el carrusel">{{ $img->descripcion }}</textarea>
+                                                                        </div>
+                                                                        <div class="col-12 d-flex flex-wrap gap-2">
+                                                                            <button type="submit" class="btn btn-warning btn-sm fw-semibold text-dark">
+                                                                                <i class="fa-solid fa-floppy-disk me-1"></i> Guardar cambios
+                                                                            </button>
+                                                                        </div>
+                                                                    </div>
+                                                                </form>
+                                                                <form action="{{ route('salas.imagenes.destroy', [$s->idSala, $img->idImagen]) }}" method="POST" class="mt-2">
+                                                                    @csrf
+                                                                    @method('DELETE')
+                                                                    <button type="submit" class="btn btn-danger btn-sm fw-semibold" onclick="return confirm('¿Eliminar esta imagen de la sala?')">
+                                                                        <i class="fa-solid fa-trash me-1"></i> Eliminar
+                                                                    </button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @empty
+                                                    <p class="text-muted text-center small mb-0">Esta sala aún no tiene imágenes en su galería.</p>
+                                                @endforelse
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -270,7 +372,6 @@
                 modalTitle.textContent = nombreSala;
                 modalBadge.textContent = 'Sala #' + idSala;
 
-                // 📌 Reemplazamos el comportamiento por defecto del enlace para usar fetch y blob
                 btnDownload.onclick = function(e) {
                     e.preventDefault();
                     

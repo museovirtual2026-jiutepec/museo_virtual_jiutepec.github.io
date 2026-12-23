@@ -25,7 +25,33 @@
             70% { transform: scale(1.1); box-shadow: 0 0 0 15px rgba(220, 53, 69, 0); }
             100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
         }
-        .carousel-item img { height: 400px; object-fit: cover; border-radius: 20px; }
+        .sala-carousel-frame {
+            background: #0f172a; /* o #f8f9fa si prefieres fondo claro */
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 420px;
+            max-height: 75vh;
+            overflow: hidden;
+        }
+        .sala-carousel-img {
+            width: 100%;
+            height: auto;
+            max-height: 75vh;
+            object-fit: contain;
+            border-radius: 20px;
+            display: block;
+        }
+        @media (max-width: 768px) {
+            .sala-carousel-frame {
+                min-height: 240px;
+                max-height: 60vh;
+            }
+            .sala-carousel-img {
+                max-height: 60vh;
+            }
+        }
         .option-btn {
             border: 3px solid #e9ecef; border-radius: 15px;
             padding: 14px 18px; font-weight: 700; text-align: left;
@@ -49,33 +75,62 @@
             </div>
         </div>
 
-        <!-- TARJETA PRINCIPAL: DISEÑO DE DOS COLUMNAS -->
-        <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4 bg-white p-4">
-            <div class="row g-4 align-items-center">
+        <!-- TARJETA PRINCIPAL: CARRUSEL ARRIBA Y CONTENIDO ABAJO -->
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4 bg-white p-4 p-md-5">
+            <div class="row g-4">
                 
-                <!-- COLUMNA IZQUIERDA: Galería del Acervo -->
-                <div class="col-lg-6">
+                <!-- FILA SUPERIOR: Galería del Acervo Expandida -->
+                <div class="col-12">
                     @php
                         $imagenesSala = \App\Models\Imagen::where('idSala', $sala->idSala)
                                         ->where('ruta', '!=', $sala->Portada)
                                         ->get();
+                        $primera = $imagenesSala->first();
+                        $carruselId = 'carruselAcervoSala-' . $sala->idSala;
+                        $tituloId = 'captionTituloSala-' . $sala->idSala;
+                        $descId = 'captionDescSala-' . $sala->idSala;
                     @endphp
 
                     @if($imagenesSala->count() > 0)
-                        <div id="carruselAcervoSala" class="carousel slide shadow-sm rounded-4 overflow-hidden" data-bs-ride="carousel">
+                        <div id="{{ $carruselId }}" class="carousel slide shadow-sm rounded-4 overflow-hidden" data-bs-ride="carousel">
                             <div class="carousel-inner">
                                 @foreach($imagenesSala as $index => $img)
-                                    <div class="carousel-item {{ $index == 0 ? 'active' : '' }}" data-bs-interval="15000">
-                                        <img src="{{ asset('storage/' . $img->ruta) }}" class="d-block w-100 object-fit-cover" style="height: 380px;" alt="{{ $img->titulo }}">
-                                        <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded-3 p-2">
-                                            <p class="m-0 small fw-semibold text-white">{{ $img->titulo }}</p>
+                                    <div class="carousel-item {{ $index == 0 ? 'active' : '' }}"
+                                        data-bs-interval="15000"
+                                        data-titulo="{{ e($img->titulo) }}"
+                                        data-descripcion="{{ e($img->descripcion ?? '') }}">
+                                        <div class="sala-carousel-frame">
+                                            <img src="{{ asset('storage/' . $img->ruta) }}"
+                                                class="sala-carousel-img"
+                                                alt="{{ $img->titulo }}">
                                         </div>
                                     </div>
                                 @endforeach
                             </div>
+
+                            @if($imagenesSala->count() > 1)
+                                <button class="carousel-control-prev" type="button" data-bs-target="#{{ $carruselId }}" data-bs-slide="prev">
+                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Anterior</span>
+                                </button>
+                                <button class="carousel-control-next" type="button" data-bs-target="#{{ $carruselId }}" data-bs-slide="next">
+                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Siguiente</span>
+                                </button>
+                            @endif
                         </div>
+
+                        {{-- Pie de foto fuera de la imagen (sincronizado con el carrusel) --}}
+                        @if($primera)
+                            <div class="mt-3 p-3 bg-light rounded-3 border">
+                                <div id="{{ $tituloId }}" class="fw-semibold text-dark">{{ $primera->titulo }}</div>
+                                <div id="{{ $descId }}" class="text-muted small mt-1" style="max-height: 5.5em; overflow-y: auto;">
+                                    {{ $primera->descripcion }}
+                                </div>
+                            </div>
+                        @endif
                     @else
-                        <div class="bg-light rounded-4 p-5 text-center border d-flex flex-column align-items-center justify-content-center" style="height: 380px;">
+                        <div class="bg-light rounded-4 p-5 text-center border d-flex flex-column align-items-center justify-content-center sala-carousel-img">
                             <i class="fa-solid fa-images text-muted fa-3x mb-3"></i>
                             <h6 class="text-dark fw-bold">Galería en preparación</h6>
                             <p class="text-muted small mb-0">Próximamente se agregarán más obras fotográficas.</p>
@@ -83,17 +138,17 @@
                     @endif
                 </div>
 
-                <!-- COLUMNA DERECHA: Información y Audioguía -->
-                <div class="col-lg-6">
+                <!-- FILA INFERIOR: Información y Audioguía -->
+                <div class="col-12">
                     <h1 class="fw-bold text-dark display-6 mb-3">{{ $sala->Nombre }}</h1>
 
                     <!-- Contenedor del texto descriptivo con ID obligatorio -->
                     <div id="texto-audioguia" class="text-secondary fs-6 lh-base mb-4">
-                        <p>{{ $sala->Descripción }}</p>
+                        <p class="mb-0">{{ $sala->Descripción }}</p>
                     </div>
 
                     <!-- Controles de la Audioguía con IDs necesarios para el registro -->
-                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-light bg-opacity-50">
                         <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-headphones-simple text-primary me-2"></i> Audioguía</h6>
                         <div class="d-flex flex-wrap gap-2">
                             <button id="btn-reproducir" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">
@@ -108,119 +163,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Script de control y registro automático de métricas -->
-                <script>
-                    document.addEventListener("DOMContentLoaded", function () {
-                        const textoElemento = document.getElementById("texto-audioguia");
-                        const btnReproducir = document.getElementById("btn-reproducir");
-                        const btnPausar = document.getElementById("btn-pausar");
-                        const btnDetener = document.getElementById("btn-detener");
-
-                        let synth = window.speechSynthesis;
-                        let utterance = null;
-                        let tiempoInicio = null;
-                        let tiempoAcumulado = 0;
-                        let audioActivo = false;
-                        let yaGuardado = false;
-
-                        function enviarMetrica(estado) {
-                            if (!audioActivo || yaGuardado) return;
-                            yaGuardado = true;
-                            audioActivo = false;
-
-                            if (tiempoInicio) {
-                                tiempoAcumulado += Math.round((Date.now() - tiempoInicio) / 1000);
-                                tiempoInicio = null;
-                            }
-
-                            fetch('{{ route("audioguia.registrar") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    idSala: {{ $sala->idSala }},
-                                    idioma: 'es-MX',
-                                    estado_reproduccion: estado,
-                                    duracion_segundos: tiempoAcumulado
-                                }),
-                                keepalive: true
-                            }).catch(err => console.error('Error registrando audioguía:', err));
-                        }
-
-                        if ('speechSynthesis' in window) {
-                            btnReproducir.addEventListener("click", () => {
-                                if (synth.paused) {
-                                    synth.resume();
-                                    tiempoInicio = Date.now();
-                                    btnPausar.disabled = false;
-                                    btnReproducir.disabled = true;
-                                    return;
-                                }
-
-                                if (synth.speaking) {
-                                    synth.cancel();
-                                }
-
-                                tiempoAcumulado = 0;
-                                tiempoInicio = Date.now();
-                                audioActivo = true;
-                                yaGuardado = false;
-
-                                utterance = new SpeechSynthesisUtterance(textoElemento.innerText);
-                                utterance.lang = "es-MX";
-                                utterance.rate = 0.95;
-
-                                utterance.onend = () => {
-                                    enviarMetrica('Completa');
-                                    btnReproducir.disabled = false;
-                                    btnPausar.disabled = true;
-                                    btnDetener.disabled = true;
-                                    btnReproducir.innerHTML = '<i class="fa-solid fa-play me-2"></i> Reproducir';
-                                };
-
-                                synth.speak(utterance);
-                                btnReproducir.disabled = true;
-                                btnPausar.disabled = false;
-                                btnDetener.disabled = false;
-                            });
-
-                            btnPausar.addEventListener("click", () => {
-                                if (synth.speaking && !synth.paused) {
-                                    synth.pause();
-                                    if (tiempoInicio) {
-                                        tiempoAcumulado += Math.round((Date.now() - tiempoInicio) / 1000);
-                                        tiempoInicio = null;
-                                    }
-                                    btnPausar.disabled = true;
-                                    btnReproducir.disabled = false;
-                                    btnReproducir.innerHTML = '<i class="fa-solid fa-play me-2"></i> Reanudar';
-                                }
-                            });
-
-                            btnDetener.addEventListener("click", () => {
-                                synth.cancel();
-                                enviarMetrica('Interrumpida');
-                                btnReproducir.disabled = false;
-                                btnPausar.disabled = true;
-                                btnDetener.disabled = true;
-                                btnReproducir.innerHTML = '<i class="fa-solid fa-play me-2"></i> Reproducir';
-                            });
-
-                            window.addEventListener("beforeunload", () => {
-                                if (audioActivo && !yaGuardado) {
-                                    synth.cancel();
-                                    enviarMetrica('Interrumpida');
-                                }
-                            });
-                        } else {
-                            alert("Tu navegador no soporta la síntesis de voz.");
-                            btnReproducir.disabled = true;
-                        }
-                    });
-                </script>
 
             </div>
         </div>
@@ -321,7 +263,6 @@
                         correcta = (letraOpcion === pregunta.correcta);
                     }
 
-                    // Registrar la respuesta del usuario en el arreglo
                     this.respuestasUsuario.push({
                         idPregunta: pregunta.idPregunta,
                         es_correcta: correcta ? 1 : 0
@@ -481,19 +422,34 @@
         </div>
     </div>
 
-    <!-- Script de Audioguía y Bootstrap JS -->
+    <!-- Script de Carrusel Sincronizado, Audioguía y Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            // Sincronización del pie de foto al cambiar de diapositiva
+            const carrusel = document.getElementById(@json($carruselId));
+            const tituloEl = document.getElementById(@json($tituloId));
+            const descEl = document.getElementById(@json($descId));
+
+            if (carrusel && tituloEl && descEl) {
+                carrusel.addEventListener("slid.bs.carousel", function (event) {
+                    const slideActivo = event.relatedTarget;
+                    if (!slideActivo) return;
+
+                    tituloEl.textContent = slideActivo.dataset.titulo || "";
+                    descEl.textContent = slideActivo.dataset.descripcion || "";
+                });
+            }
+
+            // Audioguía con SpeechSynthesis y registro de métricas
             const textoElemento = document.getElementById("texto-audioguia");
             const btnReproducir = document.getElementById("btn-reproducir");
             const btnPausar = document.getElementById("btn-pausar");
             const btnDetener = document.getElementById("btn-detener");
 
-            let synth = window.speechSynthesis;
+            const synth = window.speechSynthesis;
             let utterance = null;
-            
-            // Variables de control de tiempo y estado
+
             let tiempoInicio = null;
             let tiempoAcumulado = 0;
             let audioActivo = false;
@@ -517,7 +473,6 @@
                     duracion_segundos: tiempoAcumulado
                 };
 
-                // keepalive: true asegura que se envíe aunque el usuario cierre la pestaña
                 fetch('{{ route('audioguia.registrar') }}', {
                     method: 'POST',
                     headers: {
@@ -531,7 +486,6 @@
 
             if ('speechSynthesis' in window) {
                 btnReproducir.addEventListener("click", () => {
-                    // Reanudar si estaba pausado
                     if (synth.paused) {
                         synth.resume();
                         tiempoInicio = Date.now();
@@ -540,12 +494,10 @@
                         return;
                     }
 
-                    // Cancelar lectura anterior si existía
                     if (synth.speaking) {
                         synth.cancel();
                     }
 
-                    // Iniciar nuevo conteo de sesión de audio
                     tiempoAcumulado = 0;
                     tiempoInicio = Date.now();
                     audioActivo = true;
@@ -556,17 +508,16 @@
                     utterance.lang = "es-MX";
                     utterance.rate = 0.95;
 
-                    // Si termina de leer todo el texto sin interrupciones
                     utterance.onend = () => {
                         enviarMetrica('Completa');
                         btnReproducir.disabled = false;
                         btnPausar.disabled = true;
                         btnDetener.disabled = true;
-                        btnReproducir.innerHTML = '<i class="fa-solid fa-play me-2"></i> Reproducir Audioguía';
+                        btnReproducir.innerHTML = '<i class="fa-solid fa-play me-2"></i> Reproducir';
                     };
 
                     synth.speak(utterance);
-                    
+
                     btnReproducir.disabled = true;
                     btnPausar.disabled = false;
                     btnDetener.disabled = false;
@@ -585,17 +536,15 @@
                     }
                 });
 
-                // Si presiona Detener, se corta el tiempo y se guarda como Interrumpida
                 btnDetener.addEventListener("click", () => {
                     synth.cancel();
                     enviarMetrica('Interrumpida');
                     btnReproducir.disabled = false;
                     btnPausar.disabled = true;
                     btnDetener.disabled = true;
-                    btnReproducir.innerHTML = '<i class="fa-solid fa-play me-2"></i> Reproducir Audioguía';
+                    btnReproducir.innerHTML = '<i class="fa-solid fa-play me-2"></i> Reproducir';
                 });
 
-                // Si el usuario sale de la página, recarga o cambia de pestaña mientras suena
                 window.addEventListener("beforeunload", () => {
                     if (audioActivo && !yaGuardado) {
                         synth.cancel();
