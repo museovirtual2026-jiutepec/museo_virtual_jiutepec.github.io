@@ -11,7 +11,7 @@ return new class extends Migration {
         if (! Schema::hasTable('intento_trivia')) {
             Schema::create('intento_trivia', function (Blueprint $table) {
                 $table->id('idIntento');
-                $table->unsignedBigInteger('idSala');
+                $table->unsignedInteger('idSala');
                 $table->string('token_visitante')->nullable();
                 $table->unsignedInteger('puntaje_obtenido')->default(0);
                 $table->unsignedInteger('estrellas_ganadas')->default(0);
