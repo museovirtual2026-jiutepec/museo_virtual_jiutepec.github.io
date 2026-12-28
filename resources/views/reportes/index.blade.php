@@ -33,7 +33,8 @@
                 <div class="col-md-6 text-md-end mt-3 mt-md-0">
                     <div class="d-flex justify-content-md-end gap-2">
                         <!-- 📌 Formulario dinámico para exportar PDF con la gráfica convertida a imagen -->
-                        <form id="pdfForm" action="{{ route('reportes.pdf') }}" method="GET" class="d-inline">
+                        <form id="pdfForm" action="{{ route('reportes.pdf') }}" method="POST" class="d-inline">
+                            @csrf
                             <input type="hidden" name="fecha_inicio" value="{{ request('fecha_inicio') }}">
                             <input type="hidden" name="fecha_fin" value="{{ request('fecha_fin') }}">
                             <input type="hidden" name="grafico_imagen" id="graficoImagenInput">

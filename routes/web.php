@@ -93,15 +93,15 @@ Route::middleware(['auth', 'check.inactivity'])->group(function () {
     // 🟣 3. ACCESIBLES PARA ADMINISTRADOR (1) Y SUPERVISOR MUNICIPAL (3)
     Route::middleware(['role:Administrador,Supervisor_Municipal'])->group(function () {
         Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
-        Route::get('/reportes/pdf', [ReporteController::class, 'exportarPdf'])->name('reportes.pdf');
+        Route::match(['get', 'post'], '/reportes/pdf', [ReporteController::class, 'exportarPdf'])->name('reportes.pdf');
         Route::get('/reportes/excel', [ReporteController::class, 'exportarExcel'])->name('reportes.excel');
 
         Route::get('/reportes/trivias', [ReporteTriviaController::class, 'index'])->name('reportes.trivias.index');
-        Route::get('/reportes/trivias/pdf', [ReporteTriviaController::class, 'exportarPdf'])->name('reportes.trivias.pdf');
+        Route::match(['get', 'post'], '/reportes/trivias/pdf', [ReporteTriviaController::class, 'exportarPdf'])->name('reportes.trivias.pdf');
         Route::get('/reportes/trivias/excel', [ReporteTriviaController::class, 'exportarExcel'])->name('reportes.trivias.excel');
 
         Route::get('/reportes/audioguias', [ReporteAudioguiaController::class, 'index'])->name('reportes.audioguias.index');
-        Route::get('/reportes/audioguias/pdf', [ReporteAudioguiaController::class, 'exportarPdf'])->name('reportes.audioguias.pdf');
+        Route::match(['get', 'post'], '/reportes/audioguias/pdf', [ReporteAudioguiaController::class, 'exportarPdf'])->name('reportes.audioguias.pdf');
         Route::get('/reportes/audioguias/excel', [ReporteAudioguiaController::class, 'exportarExcel'])->name('reportes.audioguias.excel');
     });
 
