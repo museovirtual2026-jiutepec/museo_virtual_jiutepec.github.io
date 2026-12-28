@@ -29,8 +29,10 @@ RUN apt-get update && apt-get install -y \
     && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Habilitar mod_rewrite para las rutas de Laravel
-RUN a2enmod rewrite
+# Habilitar mod_rewrite y asegurar un único MPM (prefork)
+RUN a2enmod rewrite \
+    && rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
+    && a2enmod mpm_prefork || true
 
 # Instalar Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -63,10 +65,5 @@ EXPOSE 8080
 RUN echo "upload_max_filesize = 10M" > /usr/local/etc/php/conf.d/uploads.ini \
     && echo "post_max_size = 12M" >> /usr/local/etc/php/conf.d/uploads.ini
 
-# Al iniciar: crear enlace storage, optimizar y levantar Apache
-CMD php artisan storage:link || true && apache2-foreground
-
-RUN a2dismod mpm_event mpm_worker || true \
-    && a2enmod mpm_prefork
-
-CMD sh -c "chown -R www-data:www-data /var/www/html/storage/app/public && (php artisan storage:link || true) && apache2-foreground"
+# Al iniciar: limpiar MPMs conflictivos, asegurar permisos del volumen, enlace storage y levantar Apache
+CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* && chown -R www-data:www-data /var/www/html/storage/app/public /var/www/html/storage/logs /var/www/html/bootstrap/cache || true && (php artisan storage:link || true) && exec apache2-foreground"]
