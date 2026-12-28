@@ -65,3 +65,8 @@ RUN echo "upload_max_filesize = 10M" > /usr/local/etc/php/conf.d/uploads.ini \
 
 # Al iniciar: crear enlace storage, optimizar y levantar Apache
 CMD php artisan storage:link || true && apache2-foreground
+
+RUN a2dismod mpm_event mpm_worker || true \
+    && a2enmod mpm_prefork
+
+php artisan storage:link || true
