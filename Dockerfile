@@ -60,5 +60,8 @@ RUN sed -i 's/80/${PORT}/g' /etc/apache2/ports.conf /etc/apache2/sites-available
 
 EXPOSE 8080
 
+RUN echo "upload_max_filesize = 10M" > /usr/local/etc/php/conf.d/uploads.ini \
+    && echo "post_max_size = 12M" >> /usr/local/etc/php/conf.d/uploads.ini
+
 # Al iniciar: crear enlace storage, optimizar y levantar Apache
 CMD php artisan storage:link || true && apache2-foreground
