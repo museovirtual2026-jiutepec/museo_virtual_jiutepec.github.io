@@ -69,4 +69,4 @@ CMD php artisan storage:link || true && apache2-foreground
 RUN a2dismod mpm_event mpm_worker || true \
     && a2enmod mpm_prefork
 
-php artisan storage:link || true
+CMD sh -c "chown -R www-data:www-data /var/www/html/storage/app/public && (php artisan storage:link || true) && apache2-foreground"
