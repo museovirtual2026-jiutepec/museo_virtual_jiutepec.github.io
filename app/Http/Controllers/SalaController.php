@@ -41,7 +41,7 @@ class SalaController extends Controller
             'CodigoQR' => '',
         ]);
 
-        $urlPublica = url("/museo/sala/{$sala->idSala}");
+        $urlPublica = route('salas.publica', ['id' => $sala->idSala]);
         $sala->update(['CodigoQR' => $urlPublica]);
 
         return redirect()->route('salas.index')->with('success', 'Sala registrada y código QR generado exitosamente.');
